@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CODEFORGE AI</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #101323; --panel: #181c33; --panel2: #1f2442; --line: #2c3255;
+    --text: #eceefb; --muted: #9ea3c4; --accent: #8b83ff; --accent2: #a59eff;
+    --error: #ff6b81; --warning: #ffc261; --info: #5fb8ff; --ok: #4ade9b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: "Segoe UI", Arial, sans-serif; min-height: 100vh; }
+  .hidden { display: none !important; }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* LOGIN */
+  #authView { display: grid; place-items: center; min-height: 100vh; padding: 20px; }
+  .auth-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+               padding: 32px; width: 100%; max-width: 400px; }
+  .auth-card h1 { margin: 0 0 4px; color: var(--accent); }
+  .auth-card p { color: var(--muted); margin: 0 0 20px; }
+  input, textarea { width: 100%; background: var(--panel2); color: var(--text);
+                    border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px;
+                    font-size: 14px; font-family: inherit; margin-bottom: 12px; }
+  textarea { min-height: 220px; resize: vertical; font-family: Consolas, monospace; }
+  input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  .btn { background: var(--accent); color: #0d0f1f; border: none; border-radius: 10px;
+         padding: 11px 18px; font-weight: 700; font-size: 14px; }
+  .btn:hover { background: var(--accent2); }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .btn.ghost { background: transparent; color: var(--accent2); border: 1px solid var(--line); }
+  .link { background: none; border: none; color: var(--accent2); padding: 0; font-size: 13px; }
+  .msg { font-size: 13px; margin-top: 10px; min-height: 18px; }
+  .msg.err { color: var(--error); } .msg.ok { color: var(--ok); }
+
+  /* APP */
+  header { display: flex; justify-content: space-between; align-items: center;
+           padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { margin: 0; font-size: 20px; color: var(--accent); }
+  header span { color: var(--muted); font-size: 13px; margin-right: 14px; }
+  nav { display: flex; gap: 8px; padding: 14px 24px; flex-wrap: wrap; }
+  nav button { background: var(--panel); color: var(--muted); border: 1px solid var(--line);
+               border-radius: 999px; padding: 8px 16px; font-size: 13px; }
+  nav button.active { background: var(--accent); color: #0d0f1f; border-color: var(--accent); font-weight: 700; }
+  main { padding: 0 24px 40px; max-width: 1100px; margin: 0 auto; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 4px; font-size: 18px; }
+  .card .hint { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  .output { white-space: pre-wrap; word-break: break-word; line-height: 1.55; font-size: 14px; }
+  .issue { padding: 10px 12px; border-left: 4px solid var(--info); background: var(--panel2);
+           border-radius: 6px; margin-bottom: 8px; font-size: 14px; }
+  .issue.error { border-color: var(--error); } .issue.warning { border-color: var(--warning); }
+  .issue small { color: var(--muted); display: block; margin-bottom: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  .stat { font-size: 36px; font-weight: 700; color: var(--accent2); }
+  .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .row:last-child { border: none; } .row span:last-child { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- LOGIN / REGISTER -->
+<div id="authView">
+  <div class="auth-card">
+    <h1>CODEFORGE AI</h1>
+    <p>Your Intelligent Software Engineering Platform</p>
+    <input id="email" type="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password (min 8 characters)">
+    <button class="btn" id="authBtn" style="width:100%">Login</button>
+    <div class="msg" id="authMsg"></div>
+    <button class="link" id="switchMode">New here? Create an account</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appView" class="hidden">
+  <header>
+    <h1>CODEFORGE AI</h1>
+    <div><span id="userEmail"></span><button class="btn ghost" id="logoutBtn">Logout</button></div>
+  </header>
+  <nav id="tabs"></nav>
+  <main>
+    <div id="toolView">
+      <div class="card">
+        <h2 id="toolTitle"></h2>
+        <p class="hint" id="toolHint"></p>
+        <textarea id="toolInput"></textarea>
+        <input id="toolExtra" placeholder="Extra instructions or error message (optional)">
+        <button class="btn" id="runBtn">Run</button>
+        <div class="msg" id="toolMsg"></div>
+      </div>
+      <div class="card hidden" id="resultCard">
+        <h2>Result</h2>
+        <div id="result"></div>
+      </div>
+    </div>
+
+    <div id="dashView" class="hidden">
+      <div class="grid">
+        <div class="card"><h2>Total activity</h2><div class="stat" id="totalStat">0</div>
+          <p class="hint">Actions recorded on your account</p></div>
+        <div class="card"><h2>Usage by tool</h2><canvas id="chart" height="200"></canvas></div>
+      </div>
+      <div class="card"><h2>Recent activity</h2><div id="historyList"></div></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const API = "http://127.0.0.1:8000";
+let token = sessionStorage.getItem("cf_token") || "";
+let registerMode = false;
+let currentTool = "assistant";
+let chartInstance = null;
+
+const TOOLS = {
+  assistant: { label: "AI Assistant", path: "/api/ai/assistant", type: "prompt", extra: false,
+    hint: "Ask any programming question.", placeholder: "How do I read a CSV file in Python?" },
+  generate: { label: "Code Generator", path: "/api/ai/generate", type: "prompt", extra: false,
+    hint: "Describe the code you want.", placeholder: "Write a FastAPI endpoint that returns the current time" },
+  explain: { label: "Code Explainer", path: "/api/ai/explain", type: "code", extra: true,
+    hint: "Paste code and get a step-by-step explanation.", placeholder: "Paste your code here" },
+  debug: { label: "AI Debugger", path: "/api/ai/debug", type: "code", extra: true,
+    hint: "Paste buggy code (and the error) to get a fix.", placeholder: "Paste your code here" },
+  analyze: { label: "Code Analyzer", path: "/api/analyze", type: "plain", extra: false,
+    hint: "Python structure: functions, classes, imports (no AI).", placeholder: "Paste Python code" },
+  detect: { label: "Bug Detector", path: "/api/detect-bugs", type: "plain", extra: false,
+    hint: "Static analysis for common Python mistakes (no AI).", placeholder: "Paste Python code" },
+  dashboard: { label: "Dashboard" }
+};
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+
+function setMsg(id, text, cls = "") { const e = $(id); e.textContent = text; e.className = "msg " + cls; }
+
+async function api(path, method = "GET", body) {
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = "Bearer " + token;
+  let res;
+  try {
+    res = await fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  } catch {
+    throw new Error("Cannot reach the server. Is uvicorn running on port 8000?");
+  }
+  let data = {};
+  try { data = await res.json(); } catch {}
+  if (res.status === 401 && token && path !== "/api/auth/login") { logout(); }
+  if (!res.ok) {
+    const d = data.detail;
+    throw new Error(typeof d === "string" ? d : JSON.stringify(d || data));
+  }
+  return data;
+}
+
+// ---------- auth ----------
+function renderAuthMode() {
+  $("authBtn").textContent = registerMode ? "Create account" : "Login";
+  $("switchMode").textContent = registerMode ? "Already have an account? Login" : "New here? Create an account";
+  setMsg("authMsg", "");
+}
+
+$("switchMode").onclick = () => { registerMode = !registerMode; renderAuthMode(); };
+
+$("authBtn").onclick = async () => {
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  $("authBtn").disabled = true;
+  try {
+    if (registerMode) {
+      await api("/api/auth/register", "POST", { email, password });
+    }
+    const data = await api("/api/auth/login", "POST", { email, password });
+    token = data.access_token;
+    sessionStorage.setItem("cf_token", token);
+    sessionStorage.setItem("cf_email", data.user.email);
+    showApp();
+  } catch (e) {
+    setMsg("authMsg", e.message, "err");
+  } finally {
+    $("authBtn").disabled = false;
+  }
+};
+
+$("password").addEventListener("keydown", e => { if (e.key === "Enter") $("authBtn").click(); });
+
+function logout() {
+  token = "";
+  sessionStorage.clear();
+  $("appView").classList.add("hidden");
+  $("authView").classList.remove("hidden");
+}
+$("logoutBtn").onclick = logout;
+
+function showApp() {
+  $("authView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("userEmail").textContent = sessionStorage.getItem("cf_email") || "";
+  selectTool("assistant");
+}
+
+// ---------- tabs ----------
+function buildTabs() {
+  const nav = $("tabs");
+  nav.innerHTML = "";
+  for (const [key, tool] of Object.entries(TOOLS)) {
+    const b = document.createElement("button");
+    b.textContent = tool.label;
+    b.dataset.key = key;
+    b.onclick = () => selectTool(key);
+    nav.appendChild(b);
+  }
+}
+
+function selectTool(key) {
+  currentTool = key;
+  document.querySelectorAll("#tabs button").forEach(b =>
+    b.classList.toggle("active", b.dataset.key === key));
+
+  const isDash = key === "dashboard";
+  $("toolView").classList.toggle("hidden", isDash);
+  $("dashView").classList.toggle("hidden", !isDash);
+
+  if (isDash) { loadDashboard(); return; }
+
+  const t = TOOLS[key];
+  $("toolTitle").textContent = t.label;
+  $("toolHint").textContent = t.hint;
+  $("toolInput").placeholder = t.placeholder;
+  $("toolExtra").classList.toggle("hidden", !t.extra);
+  $("resultCard").classList.add("hidden");
+  setMsg("toolMsg", "");
+}
+
+// ---------- run a tool ----------
+$("runBtn").onclick = async () => {
+  const t = TOOLS[currentTool];
+  const text = $("toolInput").value.trim();
+  if (!text) { setMsg("toolMsg", "Please enter something first.", "err"); return; }
+
+  let body;
+  if (t.type === "prompt") body = { prompt: text };
+  else if (t.type === "code") body = { code: text, language: "python", instructions: $("toolExtra").value };
+  else body = { code: text, language: "python" };
+
+  $("runBtn").disabled = true;
+  setMsg("toolMsg", "Working...", "");
+  try {
+    const data = await api(t.path, "POST", body);
+    renderResult(data);
+    setMsg("toolMsg", "");
+  } catch (e) {
+    setMsg("toolMsg", e.message, "err");
+  } finally {
+    $("runBtn").disabled = false;
+  }
+};
+
+function renderResult(data) {
+  const box = $("result");
+  box.innerHTML = "";
+  $("resultCard").classList.remove("hidden");
+
+  if (data.response) {                       // AI tools
+    const d = document.createElement("div");
+    d.className = "output";
+    d.textContent = data.response;
+    box.appendChild(d);
+  } else if (Array.isArray(data.issues)) {   // bug detector
+    if (data.issues.length === 0) {
+      const d = document.createElement("div");
+      d.className = "output";
+      d.textContent = "No issues found by the static checks.";
+      box.appendChild(d);
+    }
+    data.issues.forEach(i => {
+      const d = document.createElement("div");
+      d.className = "issue " + i.severity;
+      const s = document.createElement("small");
+      s.textContent = `${i.severity.toUpperCase()} - line ${i.line}`;
+      const m = document.createElement("div");
+      m.textContent = i.message;
+      d.append(s, m);
+      box.appendChild(d);
+    });
+  } else {                                   // analyzer
+    const d = document.createElement("div");
+    d.className = "output";
+    d.textContent = JSON.stringify(data, null, 2);
+    box.appendChild(d);
+  }
+}
+
+// ---------- dashboard ----------
+async function loadDashboard() {
+  try {
+    const data = await api("/api/history");
+    const history = data.history;
+    $("totalStat").textContent = history.length;
+
+    const counts = {};
+    history.forEach(h => counts[h.feature] = (counts[h.feature] || 0) + 1);
+
+    if (chartInstance) chartInstance.destroy();
+    chartInstance = new Chart($("chart"), {
+      type: "doughnut",
+      data: {
+        labels: Object.keys(counts),
+        datasets: [{ data: Object.values(counts),
+          backgroundColor: ["#8b83ff", "#5fb8ff", "#4ade9b", "#ffc261", "#ff6b81", "#c084fc", "#2dd4bf"],
+          borderWidth: 0 }]
+      },
+      options: { plugins: { legend: { labels: { color: "#eceefb" } } } }
+    });
+
+    const list = $("historyList");
+    list.innerHTML = "";
+    if (history.length === 0) list.textContent = "No activity yet. Try a tool first.";
+    history.slice(0, 15).forEach(h => {
+      const r = document.createElement("div");
+      r.className = "row";
+      const a = document.createElement("span");
+      a.textContent = `${h.feature}: ${h.summary || ""}`.slice(0, 80);
+      const b = document.createElement("span");
+      b.textContent = new Date(h.created_at).toLocaleString();
+      r.append(a, b);
+      list.appendChild(r);
+    });
+  } catch (e) {
+    $("historyList").textContent = e.message;
+  }
+}
+
+// ---------- start ----------
+buildTabs();
+renderAuthMode();
+if (token) showApp();
+</script>
+</body>

@@ -1,0 +1,29 @@
+﻿# Environment variables and secrets
+.env*
+!.env.example
+
+# Python virtual environments
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Backup files
+*.bak
+*.security-backup
+
+# Logs and test artifacts
+*.log
+.coverage
+htmlcov/
+
+# Generated security audit report
+security_audit_report.txt
