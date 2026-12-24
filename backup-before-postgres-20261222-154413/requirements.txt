@@ -1,0 +1,10 @@
+
+fastapi
+uvicorn[standard]
+PyJWT
+python-dotenv
+google-genai
+pydantic
+email-validator
+pytest
+httpx
